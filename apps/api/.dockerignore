@@ -1,0 +1,15 @@
+node_modules
+dist
+coverage
+.git
+.gitignore
+*.log
+*.tsbuildinfo
+
+# Variables locales : la configuration vient de docker-compose.
+.env
+.env.*
+!.env.example
+
+# Client Prisma régénéré pendant le build (spécifique à la plateforme hôte).
+src/generated

@@ -1,132 +1,213 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# API Mini Kanban — NestJS / Prisma / PostgreSQL
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+API REST du test technique Mini Kanban. Elle expose les membres de l'équipe et
+le CRUD complet des tâches, avec validation, filtres et règles métier.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+La documentation globale (installation des deux dépôts, fonctionnalités,
+justifications) se trouve dans le [`README.md`](../../README.md) à la racine du
+dépôt backend.
 
-## Description
+---
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+## Stack
 
-## Project setup
+- NestJS 12 (Express)
+- Prisma 7 + `@prisma/adapter-pg`
+- PostgreSQL
+- `class-validator` / `class-transformer`
+- Jest + Supertest + `ts-jest`
+- `oxlint`
+
+---
+
+## Démarrage rapide
 
 ```bash
-$ npm install
+npm install                       # exécute aussi prisma generate
+cp .env.example .env              # adapter DATABASE_URL
+createdb mini_kanban              # si la base n'existe pas encore
+npm run prisma:migrate            # applique prisma/migrations
+npm run prisma:seed               # insère les 4 membres d'exemple
+npm run start:dev                 # http://localhost:3001
 ```
 
-## Compile and run the project
+> **Docker** : à la racine du dépôt backend, `docker compose up --build` démarre
+> PostgreSQL, l'API (migrations + seed automatiques) et le frontend. Voir la
+> section « Lancement avec Docker » du [README global](../../README.md#11-lancement-avec-docker).
+
+Variables d'environnement :
+
+| Variable | Défaut / exemple | Description |
+|---|---|---|
+| `DATABASE_URL` | `postgresql://postgres:postgres@localhost:5432/mini_kanban?schema=public` | Connexion PostgreSQL |
+| `PORT` | `3001` | Port HTTP |
+| `CORS_ORIGIN` | `http://localhost:3000` | Origines autorisées (CSV) |
+
+Scripts utiles :
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+npm run build             # nest build (prisma generate en prebuild)
+npm run start:dev         # watch mode
+npm run start:prod        # node dist/main
+npm run prisma:generate
+npm run prisma:migrate
+npm run prisma:deploy     # migrations en production
+npm run prisma:seed
+npm run prisma:studio
+npm test                  # tests unitaires
+npm run test:e2e          # tests E2E (faux Prisma, sans PostgreSQL)
+npm run lint
+npm run format
 ```
 
-## Run tests
+> Le fichier `mini_kanban.sql` contient le schéma complet et les données
+> initiales. Il peut être exécuté directement avec `psql` en alternative aux
+> migrations Prisma.
+
+---
+
+## Architecture
+
+```text
+prisma/
+├── schema.prisma          # modèles + enums
+├── migrations/            # migration initiale versionnée
+└── seed.ts                # membres d'exemple (upsert idempotent)
+
+src/
+├── main.ts                # ValidationPipe global + CORS + port
+├── app.module.ts          # assemblage des modules
+├── prisma/
+│   ├── prisma.module.ts   # module global
+│   └── prisma.service.ts  # PrismaClient + adapter pg + lifecycle
+├── health/
+│   ├── health.module.ts
+│   └── health.controller.ts
+├── users/
+│   ├── users.module.ts
+│   ├── users.controller.ts
+│   └── users.service.ts
+└── tasks/
+    ├── tasks.module.ts
+    ├── tasks.controller.ts
+    ├── tasks.service.ts
+    ├── dto/
+    │   ├── create-task.dto.ts
+    │   ├── update-task.dto.ts
+    │   ├── change-status.dto.ts
+    │   ├── update-assignee.dto.ts
+    │   └── task-query.dto.ts
+    └── tasks.service.spec.ts
+```
+
+Règle de conception : les contrôleurs ne contiennent aucune requête Prisma. Les
+règles métier (statut par défaut, vérification de l'existence d'un membre) sont
+dans les services.
+
+---
+
+## Règles métier
+
+- Une tâche créée démarre toujours avec le statut `TODO`.
+- La priorité vaut `MEDIUM` par défaut.
+- La description est facultative (`null`).
+- Une tâche peut ne pas avoir de responsable (`assigneeId: null`).
+- Affecter un membre inexistant renvoie `400 Bad Request`.
+- Supprimer une tâche supprime réellement la ligne (`204 No Content`).
+- Supprimer un membre (hors périmètre API) met `assigneeId` à `NULL` grâce à
+  `ON DELETE SET NULL`.
+- `updatedAt` est automatiquement actualisé par Prisma.
+
+---
+
+## Validation
+
+Le `ValidationPipe` est déclaré dans `src/main.ts` :
+
+```ts
+new ValidationPipe({
+  whitelist: true,
+  forbidNonWhitelisted: true,
+  transform: true,
+});
+```
+
+Conséquences :
+
+- Les propriétés inconnues sont rejetées (`400`).
+- Les champs sont transformés vers les types attendus.
+- `PATCH /tasks/:id` refuse `assigneeId` : l'affectation passe uniquement par la
+  route dédiée.
+- `PATCH /tasks/:id/assignee` accepte explicitement `null` pour désaffecter.
+
+---
+
+## API
+
+| Méthode | Route | Succès |
+|---|---|---|
+| `GET` | `/health` | `200` |
+| `GET` | `/users` | `200` |
+| `GET` | `/users/:id` | `200` / `404` |
+| `GET` | `/tasks` | `200` |
+| `GET` | `/tasks/:id` | `200` / `404` |
+| `POST` | `/tasks` | `201` |
+| `PATCH` | `/tasks/:id` | `200` |
+| `PATCH` | `/tasks/:id/status` | `200` |
+| `PATCH` | `/tasks/:id/assignee` | `200` |
+| `DELETE` | `/tasks/:id` | `204` |
+
+### `GET /health`
+
+Réponse exacte attendue par le sujet :
+
+```json
+{ "status": "ok", "ref": "mangue-42" }
+```
+
+### Filtres `GET /tasks`
+
+- `status` : `TODO`, `IN_PROGRESS` ou `DONE`.
+- `assigneeId` : UUID du membre.
+- `search` : recherche insensible à la casse sur le titre.
+
+Les filtres sont combinés avec un **ET**.
+
+---
+
+## Tests
 
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+npm test
+npm run test:e2e
 ```
 
-## Deployment
+- `TasksService` : création avec valeurs par défaut, refus d'un membre inconnu,
+  construction des filtres, changement de statut, désaffectation, `404`.
+- E2E : `GET /health`, `GET /users`, parcours complet
+  `POST -> GET -> PATCH status -> DELETE -> 404`, validation `400`.
+- Le test E2E remplace `PrismaService` par un faux en mémoire : il s'exécute
+  sans PostgreSQL et reste donc utilisable en CI.
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+---
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+## Choix techniques
 
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
-```
+- **Prisma 7 avec `prisma-client` et `PrismaPg`** : client typé et adaptateur
+  PostgreSQL sans moteur Rust séparé.
+- **Client généré dans `src/generated/prisma`** : il reste dans le `rootDir` du
+  build Nest, ce qui conserve `dist/main.js`.
+- **Seed idempotent** : UUID fixes + `upsert`, rejouable sans doublons.
+- **ENUM PostgreSQL** : évite les statuts incohérents et documente le contrat.
+- **Index** sur `status`, `assignee_id`, `(status, assignee_id)` et `created_at`.
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+---
 
-## Observability
+## Temps passé et limites
 
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
+Implémentation estimée : environ 3 h de travail effectif (base, API, tests,
+documentation). Limites assumées : pas d'authentification ni de gestion des
+utilisateurs (hors périmètre), pas de pagination serveur.
 
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
-
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
-
-To add it to this project, run this and approve the code it prints at [observe.nestjs.com/link](https://observe.nestjs.com/link) - signing up for free if you have no account:
-
-```bash
-$ npx @nestjs/observe link
-```
-
-It installs `@nestjs/observe`, wires it into `AppModule` and `main.ts`, and writes the app key and secret into `.env`, which every `nest start` script (`start`, `start:dev`, `start:debug`) then loads. In production, set `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment instead.
-
-Or do it by hand:
-
-```bash
-$ npm install @nestjs/observe
-```
-
-Then follow the [setup guide](https://docs.nestjs.com/observability/sdk) - it takes a single import and an app key.
-
-The free plan needs no payment details and covers 300,000 events a month. You can also browse the [live demo](https://www.observe-demo.nestjs.com/dashboard) first - the whole dashboard over a busy service's data, with nothing to install.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observe](https://observe.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+L'utilisation d'outils IA est déclarée dans le README global. Chaque fichier a
+été relu et validé par les commandes de build, lint et tests ci-dessus.

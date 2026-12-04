@@ -1,0 +1,79 @@
+name: mini-kanban
+
+# Lance les trois briques du projet :
+#   db  -> PostgreSQL
+#   api -> NestJS (migrations + seed automatiques)
+#   web -> Next.js
+#
+# Le dépôt frontend doit être placé à côté du dépôt backend :
+#   <parent>/mini-kanban_backend
+#   <parent>/mini-kanban_frontend
+# Sinon, surchargez WEB_CONTEXT (voir README).
+
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: mini-kanban-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-mini_kanban}
+    ports:
+      # 5433 côté hôte pour cohabiter avec un PostgreSQL local sur 5432.
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - mini-kanban-db:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-mini_kanban}",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build:
+      context: ./apps/api
+    container_name: mini-kanban-api
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-mini_kanban}?schema=public
+      PORT: 3001
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
+    ports:
+      - "${API_PORT:-3001}:3001"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3001/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  web:
+    build:
+      # NEXT_PUBLIC_API_URL est figé au build : c'est l'URL vue par le navigateur.
+      context: ${WEB_CONTEXT:-../mini-kanban_frontend/apps/web}
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:3001}
+    container_name: mini-kanban-web
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  mini-kanban-db:
