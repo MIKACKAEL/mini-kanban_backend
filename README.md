@@ -341,8 +341,9 @@ Au premier démarrage, le conteneur `api` :
 ### Commandes utiles
 
 ```bash
-docker compose ps                 # état des conteneurs
-docker compose logs -f api        # logs de l'API
+docker compose ps              # état des conteneurs
+docker compose logs -f api  
+docker compose up -d         # logs de l'API
 docker compose down               # arrêt
 docker compose down -v            # arrêt + suppression des données PostgreSQL
 ```
