@@ -15,6 +15,7 @@ dépôt backend.
 - Prisma 7 + `@prisma/adapter-pg`
 - PostgreSQL
 - `class-validator` / `class-transformer`
+- `@nestjs/swagger` (OpenAPI 3)
 - Jest + Supertest + `ts-jest`
 - `oxlint`
 
@@ -164,6 +165,26 @@ Réponse exacte attendue par le sujet :
 ```json
 { "status": "ok", "ref": "mangue-42" }
 ```
+
+### Documentation OpenAPI (Swagger)
+
+Swagger est servi directement par l'API, sans service supplémentaire :
+
+- UI interactive : <http://localhost:3001/docs>
+- Contrat OpenAPI brut : <http://localhost:3001/docs-json>
+
+La configuration (titre, version, tags) est dans `src/main.ts`, via
+`DocumentBuilder` et `SwaggerModule`. Les schémas viennent des décorateurs
+`@ApiProperty` / `@ApiPropertyOptional` des DTO (types, `enum`, exemples,
+`maxLength`, `format: uuid`) et les routes de `@ApiTags`, `@ApiOperation`,
+`@ApiParam` et `@ApiResponse` / `@ApiNotFoundResponse` / `@ApiNoContentResponse`
+des contrôleurs. `GET /` (route d'exemple du squelette Nest) est masqué avec
+`@ApiExcludeEndpoint`.
+
+> L'UI est servie depuis `swagger-ui-dist`, embarqué par `@nestjs/swagger` :
+> aucun CDN n'est nécessaire. En Docker, l'URL reste
+> `http://localhost:3001/docs`, mais l'image doit être reconstruite
+> (`docker compose up --build`) pour embarquer le nouveau code.
 
 ### Filtres `GET /tasks`
 
