@@ -16,7 +16,7 @@ export class PrismaService
 
     if (!connectionString) {
       throw new Error(
-        'DATABASE_URL is not defined. Copy .env.exemple to .env and set your PostgreSQL connection string.',
+        'DATABASE_URL is not defined. Copy .env.example to .env and set your PostgreSQL connection string.',
       );
     }
 
