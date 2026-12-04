@@ -60,7 +60,10 @@ report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 
 /generated/prisma
 
+<<<<<<< HEAD
 # Prisma client generated into src so the Nest build keeps dist/main.js
 /src/generated
 
+=======
+>>>>>>> e71e0ee838e9a50a99b8c00dd74a4451f1f47626
 /.env
