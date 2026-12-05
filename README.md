@@ -382,3 +382,8 @@ docker compose up --build db api
 
 Les instructions d'installation locale des sections 4.1 et 4.2 restent
 valables.
+
+### lancement Swagger lien
+- UI interactive_ : [](http://localhost:3001/docs)<http://localhost:3001/docs>
+
+- Contrat OpenAPI brut: [](http://localhost:3001/docs-json)<http://localhost:3001/docs-json>
